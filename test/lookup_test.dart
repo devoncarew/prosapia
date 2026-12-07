@@ -221,6 +221,20 @@ void main() {
       expect(asked, hasLength(2));
     });
 
+    test('reads a book whose file name has spaces', () async {
+      final found = await _lookup({
+        'archive.org/metadata/HARTFORDDIRECTORY1922': {
+          'files': [
+            {'name': 'HARTFORD DIRECTORY 1922_djvu.txt'},
+          ],
+        },
+        'archive.org/download/HARTFORDDIRECTORY1922/'
+                'HARTFORD%20DIRECTORY%201922_djvu.txt':
+            'Dwyer Bridget Mrs h260 Laurel',
+      }).text('https://archive.org/details/HARTFORDDIRECTORY1922', ['dwyer']);
+      expect(found['passages'], ['Dwyer Bridget Mrs h260 Laurel']);
+    });
+
     test('refuses a link to another site', () {
       expect(
         _lookup({}).text('https://www.familysearch.org/ark:/1', ['carew']),

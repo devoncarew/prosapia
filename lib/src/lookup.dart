@@ -286,8 +286,14 @@ class Lookup {
         .where((n) => n.endsWith('_djvu.txt'))
         .firstOrNull;
     if (name == null) throw FormatException('$id has no text to search.');
+    // Uri encodes each segment itself: a name with spaces or other marks in it
+    // must not be encoded first, or it is encoded twice.
     final text = await _get(
-      Uri.https('archive.org', '/download/$id/${Uri.encodeComponent(name)}'),
+      Uri(
+        scheme: 'https',
+        host: 'archive.org',
+        pathSegments: ['download', id, ...name.split('/')],
+      ),
     );
     if (cached != null) {
       cached.parent.createSync(recursive: true);
