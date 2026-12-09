@@ -246,6 +246,33 @@ void main() {
     );
   });
 
+  group('NewPage', () {
+    test(
+      'takes its title and a new id, and saves as a first revision',
+      () async {
+        final page = NewPage.read(
+          research,
+          'Title: Wilhelm\'s Brewery\n\nA brewery in Sellwood.\n',
+        );
+        expect(page.issues, isEmpty);
+        expect(page.page.id, matches(RegExp(r'^w-[a-z0-9]{6}$')));
+        expect(page.page.title, "Wilhelm's Brewery");
+        expect(page.page.directory, endsWith(page.page.id.substring(2)));
+
+        final store = MemoryStore(tree);
+        await page.save(store, author: _me, helpedBy: 'claude-opus-5-5');
+        final change = store.saved.single;
+        expect(change.summary, "Start a page: Wilhelm's Brewery");
+        expect(change.pages.single.basedOn, 0);
+        expect(change.pages.single.page.source, contains('A brewery'));
+      },
+    );
+
+    test('says when the text has no title', () {
+      expect(NewPage.read(research, 'A brewery.\n').issues, isNotEmpty);
+    });
+  });
+
   group('NewItem', () {
     test('reads details, with people by any kind of reference', () {
       final item = NewItem.read(research, {

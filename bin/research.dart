@@ -30,6 +30,10 @@ Writing: each shows what it would save, and saves only with --apply.
   dart run prosapia:research [options] add-item --details <json> [--file <file>]
       [--back <file>]                              add an item, with or without a file,
                                                    and a photo's back
+  dart run prosapia:research [options] add-page --file <page.md>
+      [--summary <text>]                           start a page about a family
+                                                   or a thing, from a text that
+                                                   starts with a Title: line
   dart run prosapia:research [options] edit-item <item> --details <json>
                                                    change an item's details: those
                                                    given replace, "" clears
@@ -52,7 +56,7 @@ See docs/research.md.
 ''';
 
 const reading = {'show', 'gaps', 'find'};
-const writing = {'edit', 'append', 'add-item', 'edit-item'};
+const writing = {'edit', 'append', 'add-item', 'add-page', 'edit-item'};
 const searching = {'lookup', 'text'};
 
 Future<void> main(List<String> arguments) async {
@@ -119,11 +123,11 @@ Future<void> main(List<String> arguments) async {
     }
     final command = args.rest.firstOrNull;
     final needed = switch (command) {
-      'add-item' => 1,
+      'add-item' || 'add-page' => 1,
       'lookup' || 'text' => 3,
       _ => 2,
     };
-    if (command == 'add-item'
+    if (command == 'add-item' || command == 'add-page'
         ? args.rest.length != 1
         : args.rest.length < needed) {
       throw const FormatException('Give a command and its arguments.');
@@ -134,7 +138,7 @@ Future<void> main(List<String> arguments) async {
       throw FormatException('"$command" is not a command.');
     }
     for (final (option, needed) in [
-      ('file', {'edit', 'append'}),
+      ('file', {'edit', 'append', 'add-page'}),
       ('based-on', {'edit'}),
       ('summary', {'edit', 'append'}),
       ('details', {'add-item', 'edit-item'}),
@@ -343,6 +347,74 @@ Future<int> write(
     )).where((c) => c.media.contains(saved.key)).firstOrNull;
     stdout.writeln(
       '\nAdded #${saved.key}${change == null ? '' : ' (change ${change.id})'}.',
+    );
+    return 0;
+  }
+
+  if (command == 'add-page') {
+    final text = File(args['file'] as String);
+    if (!text.existsSync()) {
+      stderr.writeln('No such file: ${text.path}');
+      return 66;
+    }
+    final page = NewPage.read(research, text.readAsStringSync());
+    stdout.writeln('${page.page.title} (${page.page.reference}):\n');
+    stdout.writeln(page.page.source);
+    if (page.issues.isNotEmpty) {
+      stderr.writeln('The text has problems, so it cannot be saved:');
+      for (final issue in page.issues) {
+        stderr.writeln('  $issue');
+      }
+      return 65;
+    }
+    if (!apply) {
+      stdout.writeln('Not saved. Run again with --apply to add it.');
+      return 0;
+    }
+    final result = await page.save(
+      store,
+      author: author!,
+      summary: args['summary'] as String?,
+      helpedBy: helpedBy,
+    );
+    final change = await store.changeOf(page.page.id, result.revision!);
+    stdout.writeln(
+      'Added ${page.page.reference}'
+      '${change == null ? '' : ' (change ${change.id})'}.',
+    );
+    return 0;
+  }
+
+  if (command == 'add-page') {
+    final text = File(args['file'] as String);
+    if (!text.existsSync()) {
+      stderr.writeln('No such file: ${text.path}');
+      return 66;
+    }
+    final page = NewPage.read(research, text.readAsStringSync());
+    stdout.writeln('${page.page.title} (${page.page.reference}):\n');
+    stdout.writeln(page.page.source);
+    if (page.issues.isNotEmpty) {
+      stderr.writeln('The text has problems, so it cannot be saved:');
+      for (final issue in page.issues) {
+        stderr.writeln('  $issue');
+      }
+      return 65;
+    }
+    if (!apply) {
+      stdout.writeln('Not saved. Run again with --apply to add it.');
+      return 0;
+    }
+    final result = await page.save(
+      store,
+      author: author!,
+      summary: args['summary'] as String?,
+      helpedBy: helpedBy,
+    );
+    final change = await store.changeOf(page.page.id, result.revision!);
+    stdout.writeln(
+      'Added ${page.page.reference}'
+      '${change == null ? '' : ' (change ${change.id})'}.',
     );
     return 0;
   }

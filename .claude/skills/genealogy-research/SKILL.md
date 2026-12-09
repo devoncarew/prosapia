@@ -128,7 +128,11 @@ Read these before starting a task:
       (`title`, `date`, `place`, `transcription`, `notes`, `link`, `found`, `people`)
       and run `add-item --details <item.json> --file <inbox file> --summary <summary>`.
       It prints the new id, such as `#m-x2k9ab`: replace the `#NEW-…` placeholder with
-      it everywhere in the log.
+      it everywhere in the log. A photo or postcard with a back takes it with
+      `--back <file>`.
+    - **A page about a family or a thing** (a company, a house): write its text, a
+      `Title:` line then the story, and run `add-page --file <page.md>`. It prints the
+      new page's `#` reference.
     - **Then each person's page**: `show <id>` again for its text and revision, apply
       the approved changes to that text in a scratch file, and run
       `edit <id> --file <page.md> --based-on <revision> --summary <summary>`. A dated

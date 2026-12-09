@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'diff.dart';
+import 'page_edits.dart' show pageDirectoryFor;
 import 'page_format.dart';
 import 'photo_metadata.dart';
 import 'research.dart';
@@ -99,6 +100,44 @@ class PageEdit {
     summary: summary,
     helpedBy: helpedBy,
     // The summary is written with the change, by whoever helped write it.
+    summaryBy: helpedBy,
+  );
+}
+
+/// A new page about a family or a thing, such as a company or a house.
+class NewPage {
+  NewPage._(this.page);
+
+  /// The page as it will be saved, with its new id.
+  final WikiPage page;
+
+  /// What its text has wrong, such as no `Title:` line.
+  List<String> get issues => page.issues;
+
+  /// A page with [source] as its text, which starts with a `Title:` line,
+  /// and a new id.
+  static NewPage read(Research research, String source) {
+    final text = formatPage(source.replaceAll('\r\n', '\n'));
+    final id = newId(WikiPage.prefix, (id) => itemIdTaken(research.tree, id));
+    final title = WikiPage.fromSource(id, '', text).title;
+    return NewPage._(
+      WikiPage.fromSource(id, pageDirectoryFor(title, id), text),
+    );
+  }
+
+  /// Saves the page as one change by [author], with [helpedBy] the model
+  /// that helped.
+  Future<SaveResult> save(
+    TreeStore store, {
+    required Member author,
+    String? summary,
+    String? helpedBy,
+  }) => store.savePerson(
+    page,
+    basedOn: 0,
+    author: author,
+    summary: summary ?? 'Start a page: ${page.title}',
+    helpedBy: helpedBy,
     summaryBy: helpedBy,
   );
 }
