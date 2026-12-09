@@ -105,34 +105,55 @@ class PageEdit {
 
 /// A new item: a record's details, and its file if it has one.
 class NewItem {
-  NewItem._(this.details, this.link, this.found, this.file, this.kind);
+  NewItem._(
+    this.details,
+    this.link,
+    this.found,
+    this.file,
+    this.kind,
+    this.back,
+    this.backKind,
+  );
 
   /// Reads an item's details from [json]: `title` (required), `date`,
   /// `place`, `transcription`, `notes`, `link`, `found`, and `people`, a list
-  /// of page ids or references. [file] is a JPEG, PNG, TIFF, HEIC or PDF.
+  /// of page ids or references. [file] is a JPEG, PNG, TIFF, HEIC or PDF;
+  /// [back], the back of a photo or postcard, needs [file] as its front.
   /// Throws a [FormatException] saying what is wrong.
   static NewItem read(
     Research research,
     Map<String, Object?> json, {
     File? file,
+    File? back,
   }) {
     _checkKeys(json);
     String? text(String key) => _text(json, key);
     final title = text('title');
     if (title == null) throw const FormatException('An item needs a title.');
     final people = _people(research, json['people']);
-    String? kind;
-    if (file != null) {
+    String kindOf(File file) {
       if (!file.existsSync()) {
         throw FormatException('No such file: ${file.path}');
       }
       final head = file.openSync();
-      kind = Staging.kindOf(head.readSync(64));
+      final kind = Staging.kindOf(head.readSync(64));
       head.closeSync();
       if (kind == null) {
         throw FormatException(
           '${file.path} is not a JPEG, PNG, TIFF, HEIC or PDF.',
         );
+      }
+      return kind;
+    }
+
+    final kind = file == null ? null : kindOf(file);
+    final backKind = back == null ? null : kindOf(back);
+    if (back != null) {
+      if (file == null) {
+        throw const FormatException('A back needs a file for the front.');
+      }
+      if (backKind == 'pdf' || kind == 'pdf') {
+        throw const FormatException('Only a photo has a back, not a PDF.');
       }
     }
     return NewItem._(
@@ -148,12 +169,20 @@ class NewItem {
       text('found'),
       file,
       kind,
+      back,
+      backKind,
     );
   }
 
   final PhotoDetails details;
   final String? link, found;
   final File? file;
+
+  /// The back of the photo in [file], if it has one.
+  final File? back;
+
+  /// The kind of [back], as for [kind].
+  final String? backKind;
 
   /// The kind of [file]: `jpg`, `png`, `tif`, `heic` or `pdf`.
   final String? kind;
@@ -169,6 +198,7 @@ class NewItem {
     'link': ?link,
     'found': ?found,
     if (file != null) 'file': '${file!.path} ($kind)',
+    if (back != null) 'back': back!.path,
   };
 
   /// Adds the item to the tree as one change by [author], with [helpedBy]
@@ -184,7 +214,7 @@ class NewItem {
   }) async {
     final id = newId('m', (id) => itemIdTaken(tree, id));
     final Media item;
-    final MediaWrite write;
+    final writes = <MediaWrite>[];
     if (file == null) {
       item = Media(id, isBack: false, extension: '', location: '')
         ..title = details.title
@@ -193,28 +223,37 @@ class NewItem {
         ..transcription = details.transcription
         ..notes = details.notes;
       item.people.addAll(details.people.map((p) => p.id));
-      write = MediaWrite(item, null);
+      writes.add(MediaWrite(item, null));
     } else {
-      final work = Directory.systemTemp.createTempSync('prosapia_item');
-      final staged = file!.copySync(p.join(work.path, 'upload.$kind'));
-      final archival = await Staging(work.path).archival(staged);
-      final extension = switch (p.extension(archival.path).substring(1)) {
-        'heic' => 'heic',
-        'pdf' => 'pdf',
-        _ => 'jpg',
-      };
-      write = await prepareMedia(
-        archival,
-        Media(id, isBack: false, extension: extension, location: ''),
-        details,
-      );
-      item = write.media;
+      // The front and its back are stored as the website stores them: two
+      // files with the same id, the back's with -back after it.
+      for (final (source, kind, isBack) in [
+        (file!, kind, false),
+        if (back != null) (back!, backKind, true),
+      ]) {
+        final work = Directory.systemTemp.createTempSync('prosapia_item');
+        final staged = source.copySync(p.join(work.path, 'upload.$kind'));
+        final archival = await Staging(work.path).archival(staged);
+        final extension = switch (p.extension(archival.path).substring(1)) {
+          'heic' => 'heic',
+          'pdf' => 'pdf',
+          _ => 'jpg',
+        };
+        writes.add(
+          await prepareMedia(
+            archival,
+            Media(id, isBack: isBack, extension: extension, location: ''),
+            details,
+          ),
+        );
+      }
+      item = writes.first.media;
     }
     item
       ..link = link
       ..found = found;
     await store.saveMedia(
-      [write],
+      writes,
       author: author,
       helpedBy: helpedBy,
       summary:
