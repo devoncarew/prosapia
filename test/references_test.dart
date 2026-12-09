@@ -19,7 +19,8 @@ void main() {
         'Married: B, 1910, source: "#m-gdcade, page 2"\n'
         'Born: 1890, source: #m-nothin\n\n'
         'They married in 1910 [source: #m-gdcade] and moved [source: 1920 census]. '
-        'See #m-gdcade, and the letter [source: 1920 census]. Not a link: '
+        'See #m-gdcade, and the letter [source: 1920 census]. A photo of them '
+        '(#m-gdcade). Not a link: '
         '[top](#top), # Heading.\n',
   );
   tree.people[page.id] = page;
@@ -30,6 +31,10 @@ void main() {
     expect(
       html,
       contains('<a href="/media/m-gdcade">Marriage certificate</a>'),
+    );
+    expect(
+      html,
+      contains('(<a href="/media/m-gdcade">Marriage certificate</a>)'),
     );
     expect(html, contains('href="#top"'));
   });
