@@ -28,7 +28,8 @@ Writing: each shows what it would save, and saves only with --apply.
   dart run prosapia:research [options] append <id> --file <section.md>
       --summary <text>                             add a section to the story
   dart run prosapia:research [options] add-item --details <json> [--file <file>]
-                                                   add an item, with or without a file
+      [--back <file>]                              add an item, with or without a file,
+                                                   and a photo's back
   dart run prosapia:research [options] edit-item <item> --details <json>
                                                    change an item's details: those
                                                    given replace, "" clears
@@ -84,6 +85,7 @@ Future<void> main(List<String> arguments) async {
       help: 'text: lines either side of each match.',
     )
     ..addOption('file', help: 'edit, append: the text; add-item: the file.')
+    ..addOption('back', help: 'add-item: the back of the photo in --file.')
     ..addOption(
       'details',
       help:
@@ -310,10 +312,12 @@ Future<int> write(
     try {
       final json = readDetails(details);
       final file = args['file'] as String?;
+      final back = args['back'] as String?;
       item = NewItem.read(
         research,
         json,
         file: file == null ? null : File(file),
+        back: back == null ? null : File(back),
       );
     } on FormatException catch (e) {
       stderr.writeln(e.message);

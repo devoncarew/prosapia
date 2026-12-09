@@ -330,6 +330,49 @@ void main() {
           ? false
           : 'needs exiftool',
     );
+
+    test('refuses a back without a front, or with a PDF', () {
+      final photo = File('test/fixtures/two_pages.pdf');
+      for (final (file, back) in [(null, photo), (photo, photo)]) {
+        expect(
+          () => NewItem.read(research, {'title': 'x'}, file: file, back: back),
+          throwsA(isA<FormatException>()),
+        );
+      }
+    });
+
+    test(
+      'saves a photo and its back under one id',
+      () async {
+        final dir = Directory.systemTemp.createTempSync('item_test');
+        final front = File('${dir.path}/front.jpg');
+        final back = File('${dir.path}/back.jpg');
+        for (final file in [front, back]) {
+          Process.runSync('magick', ['-size', '8x8', 'xc:white', file.path]);
+        }
+        final store = MemoryStore(tree);
+        final saved = await NewItem.read(
+          research,
+          {
+            'title': 'Postcard',
+            'people': ['p-k3m9qa'],
+          },
+          file: front,
+          back: back,
+        ).save(store, tree, author: _me);
+        final media = store.media.single.files.map((w) => w.media).toList();
+        expect(media.map((m) => m.key), [saved.key, '${saved.id}-back']);
+        expect(media.map((m) => m.isBack), [false, true]);
+        expect(media.last.people, isEmpty);
+        expect(saved.people, ['p-k3m9qa']);
+        dir.deleteSync(recursive: true);
+      },
+      skip:
+          Process.runSync('which', ['exiftool']).exitCode == 0 &&
+              Process.runSync('which', ['magick']).exitCode == 0
+          ? false
+          : 'needs exiftool and ImageMagick',
+    );
   });
 
   group('ItemEdit', () {
