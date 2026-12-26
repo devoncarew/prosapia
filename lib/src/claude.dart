@@ -34,6 +34,13 @@ class Model {
   static const all = [writer, fast];
 
   static Model? byId(String? id) => all.where((m) => m.id == id).firstOrNull;
+
+  /// The name to show for who helped with a change: a known model's name for
+  /// its id, and any other text, such as "Claude Opus 5.6", as it was written.
+  static String? helperName(String? helper) {
+    final text = helper?.trim() ?? '';
+    return text.isEmpty ? null : byId(text)?.name ?? text;
+  }
 }
 
 /// What a call returned, and what it cost.

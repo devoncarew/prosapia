@@ -122,8 +122,10 @@ Read these before starting a task:
    have approved it.
 
 10. **Write what was approved.** With the research command, as the owner (`--by`, their
-    email address, or `PROSAPIA_BY` in `.env`). Each write prints what it would save and
-    saves only with `--apply`; run it once without, check the output, then apply.
+    email address, or `PROSAPIA_BY` in `.env`), naming your own model with
+    `--helped-by`, such as `--helped-by "Claude Opus 5.6"`. Each write prints what it
+    would save and saves only with `--apply`; run it once without, check the output,
+    then apply.
     - **Items first**, since the facts cite them. Put the item's details in a JSON file
       (`title`, `date`, `place`, `transcription`, `notes`, `link`, `found`, `people`)
       and run `add-item --details <item.json> --file <inbox file> --summary <summary>`.

@@ -88,9 +88,9 @@ diff for writing.
 
 Writes show their diff and change nothing without `--apply`. They are saved like any
 edit: a revision, a change log entry with a summary, the owner as author (`--by`), and
-the model in `helpedBy`, so that history shows Claude helped and any change can be
-undone. Prosapia has no review step, and this does not add one; the owner reading the
-diff before `--apply` is the review.
+the model in `helpedBy` (`--helped-by`, any text, such as "Claude Opus 5.6"), so that
+history shows Claude helped and any change can be undone. Prosapia has no review step,
+and this does not add one; the owner reading the diff before `--apply` is the review.
 
 [Architecture](architecture.md) says only the server touches the database. These
 commands go through the same store code as the server, so the rule that matters (one

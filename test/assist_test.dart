@@ -23,6 +23,13 @@ http.Response reply(String text, {String stop = 'end_turn'}) => http.Response(
 void main() {
   setUp(() => Claude.backoff = (_, _) => Duration.zero);
 
+  test('names who helped from a model id or as written', () {
+    expect(Model.helperName('claude-opus-5-5'), 'Claude Opus');
+    expect(Model.helperName('Claude Opus 5.6'), 'Claude Opus 5.6');
+    expect(Model.helperName(' '), isNull);
+    expect(Model.helperName(null), isNull);
+  });
+
   group('Claude', () {
     test('sends the request and reads the text and its cost', () async {
       late Map<String, Object?> sent;
