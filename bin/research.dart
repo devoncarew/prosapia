@@ -109,7 +109,9 @@ Future<void> main(List<String> arguments) async {
     ..addOption(
       'helped-by',
       defaultsTo: Model.writer.id,
-      help: 'The model that helped write the change.',
+      help:
+          'The model that helped write the change, as the history shows it, '
+          'such as "Claude Opus 5.6"; "" for none.',
     )
     ..addFlag('apply', negatable: false, help: 'Save the change.')
     ..addFlag('help', abbr: 'h', negatable: false);
@@ -252,13 +254,8 @@ Future<int> write(
       return 64;
     }
   }
-  final helpedBy = Model.byId(args['helped-by'] as String?)?.id;
-  if (helpedBy == null && args['helped-by'] != null) {
-    stderr.writeln(
-      '--helped-by should be one of ${Model.all.map((m) => m.id).join(', ')}.',
-    );
-    return 64;
-  }
+  final helper = (args['helped-by'] as String).trim();
+  final helpedBy = helper.isEmpty ? null : helper;
 
   if (command == 'edit-item') {
     final item = itemOf(research.tree, words.single);

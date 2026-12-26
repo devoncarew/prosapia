@@ -2470,7 +2470,7 @@ ${help ? '<script type="module" src="/assets/memory.js"></script>' : ''}
       '<table class="history versions" data-base="${basePath(p.id)}"><tbody>',
     );
     for (final (i, r) in revisions.indexed) {
-      final helped = Model.byId(r.helpedBy);
+      final helped = Model.helperName(r.helpedBy);
       final restorable =
           _canEdit && i > 0 && !r.deleted && !r.source.startsWith('---');
       sb.write(
@@ -2478,7 +2478,7 @@ ${help ? '<script type="module" src="/assets/memory.js"></script>' : ''}
         '<td class="when">${time(r.at)}</td>'
         '<td>${esc(r.by)}</td>'
         '<td>${esc(r.summary)}'
-        '${helped == null ? '' : ' <span class="years">(with ${esc(helped.name)})</span>'}'
+        '${helped == null ? '' : ' <span class="years">(with ${esc(helped)})</span>'}'
         '${r.deleted
             ? ' <span class="years">(page deleted)</span>'
             : i == 0
@@ -2500,9 +2500,7 @@ ${help ? '<script type="module" src="/assets/memory.js"></script>' : ''}
   /// The single note on a page listing changes whose summaries a model
   /// wrote. Entries are not marked one by one.
   String _summaryNote(Iterable<String?> writers) {
-    final names = {
-      for (final id in writers.nonNulls) Model.byId(id)?.name ?? id,
-    };
+    final names = {for (final id in writers) ?Model.helperName(id)};
     return names.isEmpty
         ? ''
         : '<p class="meta">Change summaries by ${esc(names.join(' and '))}.</p>';
@@ -2673,12 +2671,12 @@ ${help ? '<script type="module" src="/assets/memory.js"></script>' : ''}
       );
       for (final c in changes) {
         final (items, summary) = _changeParts(c);
-        final helped = Model.byId(c.helpedBy);
+        final helped = Model.helperName(c.helpedBy);
         sb.write(
           '<tr><td class="when">${time(c.at)}</td><td>${esc(c.by)}</td>'
           '<td>$items</td>'
           '<td>$summary'
-          '${helped == null ? '' : ' <span class="years">(with ${esc(helped.name)})</span>'}'
+          '${helped == null ? '' : ' <span class="years">(with ${esc(helped)})</span>'}'
           '</td></tr>',
         );
       }
