@@ -54,6 +54,7 @@ class Renderer {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+$_themeScript
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -62,6 +63,7 @@ class Renderer {
   <nav><a href="/people">People</a> <a href="/family">Family tree</a> <a href="/media">Photos</a> <a href="/research">Research</a>${editable ? ' <a href="/changes">Recent changes</a>' : ''}${_canEdit && viewer!.role == Role.owner ? ' <a href="/settings">Settings</a>' : ''}</nav>
   <form action="/search" class="search"><input type="search" name="q" autocomplete="off" value="${esc(query)}" placeholder="Search" aria-label="Search"></form>
   ${viewer == null ? '' : '<form class="account" method="post" action="/sign-out"><span title="${esc(viewer!.email)} · ${viewer!.role.name}">${esc(viewer!.name ?? viewer!.email)}</span> <button>Sign out</button></form>'}
+  $_themeChoice
 </header>
 <main${wide ? ' class="wide"' : ''}>
 $body
@@ -2798,6 +2800,7 @@ ${help ? '<script type="module" src="/assets/memory.js"></script>' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+$_themeScript
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -2939,6 +2942,49 @@ document.querySelector('.copy').addEventListener('click', async (e) => {
       page('Not found', '<h1>Not found</h1><p class="lead">${esc(what)}</p>');
 }
 
+/// Applies the theme chosen on this device, kept in the browser's storage.
+/// It runs before the page is drawn, so that a page never flashes the other
+/// theme. With nothing chosen, the page follows the device's own setting.
+const _themeScript = '''
+<script>
+function applyTheme() {
+  let theme = null;
+  try { theme = localStorage.getItem('theme'); } catch {}
+  if (theme !== 'light' && theme !== 'dark') theme = 'auto';
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  const choice = document.getElementById('theme');
+  if (choice) { choice.value = theme; choice.hidden = false; }
+}
+applyTheme();
+// Another tab chose a theme, or Back brought this page back as it was.
+addEventListener('storage', applyTheme);
+addEventListener('pageshow', applyTheme);
+</script>''';
+
+/// The choice of theme in the header, hidden until the script shows it.
+const _themeChoice = '''
+<select id="theme" class="theme" aria-label="Theme" title="Theme" autocomplete="off" hidden>
+    <option value="auto">Auto</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+  <script>
+    applyTheme();
+    document.getElementById('theme').addEventListener('change', (e) => {
+      try { localStorage.setItem('theme', e.target.value); } catch {}
+      applyTheme();
+    });
+  </script>''';
+
+/// The dark theme's colours, used when it is chosen and when the device is
+/// dark and nothing is chosen.
+const _darkColours = '''
+    --bg: #12161d; --surface: #19202a; --tint: #171c24; --text: #e3e8f0; --muted: #97a2b5;
+    --line: #2a3240; --link: #9cc0ec; --accent: #3d6fae; --on-accent: #ffffff; --mark: #6b5a00;
+    --warning: #f2b8b5; --marked: #e0b35a; --quoted: #8fd19e;
+    color-scheme: dark;''';
+
 /// Stands in for the photo of a person who has none: the outline of a head
 /// and shoulders. It says nothing a screen reader needs to read out.
 const _noPhoto =
@@ -2946,17 +2992,23 @@ const _noPhoto =
     '<circle cx="60" cy="44" r="24"/>'
     '<path d="M14 121c0-28 20-43 46-43s46 15 46 43"/></svg></div>';
 
-const stylesheet = '''
+const stylesheet =
+    '''
 /* "Archive": one humanist sans throughout, ink blue on a cool white. */
 :root {
   --bg: #fbfcfd; --surface: #ffffff; --tint: #f3f5f9; --text: #1d2433; --muted: #5a6478;
   --line: #dfe4ec; --link: #24518a; --accent: #24518a; --on-accent: #ffffff; --mark: #fff1a8;
+  --warning: #b3261e; --marked: #8a5a00; --quoted: #2f6f3e;
   --ui: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #12161d; --surface: #19202a; --tint: #171c24; --text: #e3e8f0; --muted: #97a2b5;
-          --line: #2a3240; --link: #9cc0ec; --accent: #3d6fae; --on-accent: #ffffff; --mark: #6b5a00; }
+  :root:not([data-theme=light]) {
+$_darkColours
+  }
+}
+:root[data-theme=dark] {
+$_darkColours
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -2970,6 +3022,8 @@ header .site { font-weight: 600; color: var(--text); }
 header nav { display: flex; gap: 16px; flex: 1; }
 header input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
                background: var(--bg); color: var(--text); width: 220px; max-width: 100%; }
+header .theme { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--line);
+                border-radius: 6px; background: var(--surface); color: var(--text); }
 main { max-width: 960px; margin: 0 auto; padding: 24px 24px 64px; }
 main.wide { max-width: 1100px; }
 h1 { font-size: 2em; font-weight: 600; line-height: 1.15; letter-spacing: -0.005em; margin: 0 0 4px;
@@ -3088,8 +3142,7 @@ ul.pages li { margin: 4px 0; }
 .date { cursor: help; }
 a.add { font: 12px var(--ui); margin-left: 4px; white-space: nowrap; }
 a.deleted { color: var(--muted); text-decoration: line-through; }
-.contradictions summary { color: #b3261e; }
-@media (prefers-color-scheme: dark) { .contradictions summary { color: #f2b8b5; } }
+.contradictions summary { color: var(--warning); }
 .resolve { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .resolve form { margin: 0; }
 .resolve button { font-size: 13px; }
@@ -3279,11 +3332,9 @@ label code { font-size: 12px; }
 .editor .cm-scroller { font-family: inherit; }
 .cm-label { color: var(--link); font-weight: 600; }
 .cm-ref { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
-.cm-marked { color: #8a5a00; }
-@media (prefers-color-scheme: dark) { .cm-marked { color: #e0b35a; } }
+.cm-marked { color: var(--marked); }
 .cm-heading { font-weight: 700; }
-.cm-quoted { color: #2f6f3e; }
-@media (prefers-color-scheme: dark) { .cm-quoted { color: #8fd19e; } }
+.cm-quoted { color: var(--quoted); }
 .cm-tooltip.cm-tooltip-autocomplete { font: 14px var(--ui); background: var(--surface);
   color: var(--text); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
   box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
@@ -3428,7 +3479,7 @@ main:has(> .family-view:not(.embedded)) { max-width: none; }
 @media (max-width: 700px) {
   header { padding: 10px 16px; gap: 8px 16px; }
   header nav { order: 3; flex-basis: 100%; gap: 14px; }
-  header form.search { flex: 1; }
+  header form.search { flex: 1 1 160px; }
   header input { width: 100%; }
   main { padding: 16px 16px 48px; }
   h1 { font-size: 1.6em; }
