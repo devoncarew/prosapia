@@ -36,6 +36,12 @@ plain, warm and exact. It is neither an obituary nor a eulogy.
   only shares their name may be about someone else.
 - **Memories are attributed, not absorbed.** A memory is someone's account: "Her niece
   Ann remembers…", not stated as fact.
+- **Cite as you go.** Put a `[source: #…]` mark after the sentence or passage that rests
+  on an item, using only items the page or the tree already has. One mark can cover a
+  few sentences from the same item.
+- **Life in the story, evidence in the notes.** Records that conflict, searches that
+  found nothing and doubts about a reading go under a `## Notes` heading at the end. The
+  story says "probably" or "by the family's account" and moves on.
 - **Markdown:** plain paragraphs. Keep any existing dated `##` sections, which feed the
   timeline, and write within them.
 
