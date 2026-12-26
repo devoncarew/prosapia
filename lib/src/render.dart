@@ -1508,18 +1508,22 @@ ${rows.isEmpty ? '<p class="empty">Nothing is marked as needing a source.</p>' :
       ));
     }
     final photo = p.photo == null ? null : tree.media[p.photo];
-    if (rows.isEmpty && photo == null) return '';
     final sb = StringBuffer('<aside class="infobox">');
     if (photo != null && photo.isImage) {
       sb.write(
         '<a href="/media/${photo.key}"><img src="/media/${photo.key}/display?w=480" alt="${esc(photo.title ?? p.name)}"></a>',
       );
+    } else {
+      sb.write(_noPhoto);
     }
-    sb.write('<table>');
-    for (final (label, html) in rows) {
-      sb.write('<tr><th>$label</th><td>$html</td></tr>');
+    if (rows.isNotEmpty) {
+      sb.write('<table>');
+      for (final (label, html) in rows) {
+        sb.write('<tr><th>$label</th><td>$html</td></tr>');
+      }
+      sb.write('</table>');
     }
-    sb.write('</table></aside>');
+    sb.write('</aside>');
     return sb.toString();
   }
 
@@ -2935,6 +2939,13 @@ document.querySelector('.copy').addEventListener('click', async (e) => {
       page('Not found', '<h1>Not found</h1><p class="lead">${esc(what)}</p>');
 }
 
+/// Stands in for the photo of a person who has none: the outline of a head
+/// and shoulders. It says nothing a screen reader needs to read out.
+const _noPhoto =
+    '<div class="no-photo" aria-hidden="true"><svg viewBox="0 0 120 120">'
+    '<circle cx="60" cy="44" r="24"/>'
+    '<path d="M14 121c0-28 20-43 46-43s46 15 46 43"/></svg></div>';
+
 const stylesheet = '''
 /* "Archive": one humanist sans throughout, ink blue on a cool white. */
 :root {
@@ -2975,6 +2986,10 @@ h2 { font-size: 1.15em; font-weight: 600; margin: 1.8em 0 0.5em; padding-bottom:
 .infobox { float: right; width: 320px; margin: 0 0 16px 24px; padding: 12px; background: var(--tint);
            border: 1px solid var(--line); border-radius: 6px; font: 15px/1.5 var(--ui); }
 .infobox img { display: block; width: 100%; border-radius: 4px; margin-bottom: 10px; }
+.infobox .no-photo { background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+                     margin-bottom: 10px; }
+.infobox .no-photo svg { display: block; height: 170px; margin: 0 auto; padding-top: 14px; fill: none;
+                         stroke: var(--muted); stroke-width: 2; opacity: 0.6; }
 .infobox table { border-collapse: collapse; width: 100%; }
 .infobox th { text-align: left; vertical-align: top; padding: 4px 10px 4px 0; color: var(--muted);
               font-weight: 500; white-space: nowrap; }
